@@ -119,12 +119,29 @@ class RecordingFilesResource:
         return FakeRequest(self.list_result)
 
 
+class RecordingRevisionsResource:
+    def __init__(self):
+        self.calls = []
+        self.list_result = {
+            "revisions": [{"id": "rev-1", "modifiedTime": "2026-12-21T14:10:00Z"}],
+            "nextPageToken": "next-page",
+        }
+
+    def list(self, **kwargs):
+        self.calls.append(("revisions.list", kwargs))
+        return FakeRequest(self.list_result)
+
+
 class RecordingDriveService:
     def __init__(self):
         self.files_resource = RecordingFilesResource()
+        self.revisions_resource = RecordingRevisionsResource()
 
     def files(self):
         return self.files_resource
+
+    def revisions(self):
+        return self.revisions_resource
 
 
 def fake_ctx(sheets_service=None, drive_service=None, folder_id=None):
@@ -258,6 +275,45 @@ class A1HelperTests(unittest.TestCase):
 
 
 class ToolRequestConstructionTests(unittest.TestCase):
+    def test_list_spreadsheet_revisions_returns_metadata_and_page_token(self):
+        drive_service = RecordingDriveService()
+
+        result = server.list_spreadsheet_revisions(
+            "spreadsheet-id",
+            page_size=20,
+            page_token="page-2",
+            ctx=fake_ctx(drive_service=drive_service),
+        )
+
+        self.assertEqual(result["revisions"], drive_service.revisions_resource.list_result["revisions"])
+        self.assertEqual(result["next_page_token"], "next-page")
+        self.assertTrue(result["history_may_be_incomplete"])
+        self.assertIn("not historical cell values", result["note"])
+        self.assertEqual(
+            drive_service.revisions_resource.calls[-1],
+            (
+                "revisions.list",
+                {
+                    "fileId": "spreadsheet-id",
+                    "pageSize": 20,
+                    "fields": (
+                        "nextPageToken,revisions(id,modifiedTime,modifiedByMeTime,"
+                        "lastModifyingUser(displayName,emailAddress),keepForever)"
+                    ),
+                    "pageToken": "page-2",
+                },
+            ),
+        )
+
+    def test_list_spreadsheet_revisions_clamps_page_size(self):
+        drive_service = RecordingDriveService()
+
+        server.list_spreadsheet_revisions(
+            "spreadsheet-id", page_size=2000, ctx=fake_ctx(drive_service=drive_service)
+        )
+
+        self.assertEqual(drive_service.revisions_resource.calls[-1][1]["pageSize"], 1000)
+
     def test_get_sheet_data_uses_values_api_by_default(self):
         sheets_service = RecordingSheetsService()
         values_resource = sheets_service.spreadsheets_resource.values_resource

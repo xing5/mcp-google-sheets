@@ -846,6 +846,55 @@ def get_multiple_spreadsheet_summary(spreadsheet_ids: List[str],
     return summaries
 
 
+@tool(
+    annotations=ToolAnnotations(
+        title="List Spreadsheet Revisions",
+        readOnlyHint=True,
+    ),
+)
+def list_spreadsheet_revisions(spreadsheet_id: str,
+                              page_size: int = 100,
+                              page_token: Optional[str] = None,
+                              ctx: Context = None) -> Dict[str, Any]:
+    """List available revision metadata for a Google Spreadsheet.
+
+    The Drive API can omit older revisions for frequently edited Sheets, so this
+    result is not guaranteed to match the complete history shown in the Sheets UI.
+    It returns revision metadata only; it does not return historical cell values.
+
+    Args:
+        spreadsheet_id: The spreadsheet ID from its URL.
+        page_size: Maximum number of revisions to request (1–1000).
+        page_token: Token returned by a previous call for the next page.
+
+    Returns:
+        A dictionary containing revision metadata and an optional next-page token.
+    """
+    drive_service = ctx.request_context.lifespan_context.drive_service
+    request = {
+        "fileId": spreadsheet_id,
+        "pageSize": max(1, min(page_size, 1000)),
+        "fields": (
+            "nextPageToken,revisions(id,modifiedTime,modifiedByMeTime,"
+            "lastModifyingUser(displayName,emailAddress),keepForever)"
+        ),
+    }
+    if page_token:
+        request["pageToken"] = page_token
+
+    response = drive_service.revisions().list(**request).execute()
+    return {
+        "revisions": response.get("revisions", []),
+        "next_page_token": response.get("nextPageToken"),
+        "history_may_be_incomplete": True,
+        "note": (
+            "Drive API revision history may omit older Google Sheets revisions; "
+            "the Sheets UI may show a more complete history. This tool returns "
+            "revision metadata, not historical cell values."
+        ),
+    }
+
+
 @mcp.resource("spreadsheet://{spreadsheet_id}/info")
 def get_spreadsheet_info(spreadsheet_id: str) -> str:
     """

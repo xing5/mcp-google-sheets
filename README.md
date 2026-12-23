@@ -149,6 +149,7 @@ When filtering, use these exact tool names (comma-separated, no spaces):
 
 **Most Common Tools (recommended subset):**
 - `get_sheet_data` - Read from spreadsheets
+- `list_spreadsheet_revisions` - List spreadsheet revision metadata
 - `update_cells` - Write to spreadsheets
 - `list_spreadsheets` - Find spreadsheets
 - `list_sheets` - Navigate tabs
@@ -168,6 +169,7 @@ When filtering, use these exact tool names (comma-separated, no spaces):
 - `get_sheet_formulas`
 - `list_folders`
 - `list_sheets`
+- `list_spreadsheet_revisions`
 - `list_spreadsheets`
 - `rename_sheet`
 - `search_spreadsheets`
@@ -199,6 +201,11 @@ _Refer to the [ID Reference Guide](#-id-reference-guide) for more information ab
     *   `range` (optional string): A1 notation (e.g., `'A1:C10'`, `'Sheet1!B2:D'`). If omitted, reads the whole sheet/tab specified by `sheet`.
     *   `include_grid_data` (optional boolean, default `False`): If `True`, returns full grid data including formatting and metadata (much larger). If `False`, returns values only (more efficient).
     *   _Returns:_ If `include_grid_data=True`, full grid data with metadata ([`get` response](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get#response-body)). If `False`, a values result object from the Values API ([`values.get` response](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get#response-body)).
+*   **`list_spreadsheet_revisions`**: Lists available Google Drive revision metadata for a spreadsheet.
+    *   `spreadsheet_id` (string): The spreadsheet ID from its URL.
+    *   `page_size` (integer, optional, default `100`): Maximum revisions per request, clamped to 1–1000.
+    *   `page_token` (string, optional): Token returned by a previous call.
+    *   _Returns:_ Revision IDs, modification times, editor metadata, and a next-page token. The result is metadata only; it does not contain historical cell values. Google notes that API revision history can omit older revisions and may be less complete than the Sheets UI ([Drive API documentation](https://developers.google.com/workspace/drive/api/reference/rest/v3/revisions/list)).
 *   **`get_sheet_formulas`**: Reads formulas from a range in a sheet/tab.
     *   `spreadsheet_id` (string): The spreadsheet ID (from its URL).
     *   `sheet` (string): Name of the sheet/tab (e.g., "Sheet1").
