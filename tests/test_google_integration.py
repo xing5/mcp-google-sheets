@@ -30,6 +30,7 @@ TOOLS_WITH_INTEGRATION_COVERAGE = {
     "list_folders",
     "list_sheets",
     "list_spreadsheets",
+    "list_spreadsheet_revisions",
     "rename_sheet",
     "search_spreadsheets",
     "share_spreadsheet",
